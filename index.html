@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>INKOUT — Social Deduction Drawing Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0a0a0c;
+      --bg-panel: #121216;
+      --bg-elevated: #19191f;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      --accent-ink: #ff4438;
+      --accent-cyan: #38bdf8;
+      --accent-mint: #10b981;
+      --board-black: #030304;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      background-image: radial-gradient(circle at 50% 0%, rgba(255, 68, 56, 0.07), transparent 55%);
+    }
+
+    .font-display {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: -0.035em;
+    }
+
+    .font-syne {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: -0.04em;
+    }
+
+    .font-mono-code {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    /* Sleek Elevated Surface Card */
+    .studio-card {
+      background: #121216;
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 24px 48px -18px rgba(0, 0, 0, 0.85);
+      border-radius: 20px;
+    }
+
+    /* Ticket perforation notches for Room Pass */
+    .ticket-card {
+      position: relative;
+      background: #0d0d10;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+    }
+
+    /* Tactile Mechanical Switch Buttons */
+    .btn-tactile {
+      transition:
+        transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.18s ease,
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+    }
+
+    .btn-tactile:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-tactile:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-tactile:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* Sliding Tab Indicator */
+    .tab-pill-bg {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Deep Pure Black Drafting Board */
+    .black-board-shell {
+      position: relative;
+      background: #0d0d11;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 24px 54px -16px rgba(0, 0, 0, 0.95);
+    }
+
+    .black-board-shell-active {
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 3px rgba(56, 189, 248, 0.12),
+        0 24px 54px -16px rgba(0, 0, 0, 0.95);
+    }
+
+    .black-board {
+      background-color: var(--board-black);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      touch-action: none;
+    }
+
+    /* Drafting Corner Registration Marks */
+    .corner-mark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      border-color: rgba(255, 255, 255, 0.28);
+      z-index: 10;
+    }
+    .corner-tl { top: 13px; left: 13px; border-top: 1.5px solid; border-left: 1.5px solid; }
+    .corner-tr { top: 13px; right: 13px; border-top: 1.5px solid; border-right: 1.5px solid; }
+    .corner-bl { bottom: 13px; left: 13px; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+    .corner-br { bottom: 13px; right: 13px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+    /* Smooth View & Micro-Interaction Keyframes */
+    @keyframes viewReveal {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.988);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .view-animate {
+      animation: viewReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card-stagger {
+      opacity: 0;
+      animation: cardPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes roleFlipReveal {
+      0% {
+        opacity: 0;
+        transform: perspective(900px) rotateY(-18deg) rotateX(8deg) scale(0.88);
+      }
+      65% {
+        opacity: 1;
+        transform: perspective(900px) rotateY(3deg) rotateX(-2deg) scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(900px) rotateY(0deg) rotateX(0deg) scale(1);
+      }
+    }
+
+    .role-card-animate {
+      animation: roleFlipReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes bannerSlide {
+      0% {
+        opacity: 0.45;
+        transform: translateX(-5px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .turn-banner-animate {
+      animation: bannerSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseInk {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 10px rgba(244, 63, 94, 0.65);
+      }
+      50% {
+        opacity: 0.55;
+        box-shadow: 0 0 3px rgba(244, 63, 94, 0.2);
+      }
+    }
+
+    .ink-low-pulse {
+      animation: pulseInk 0.72s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272f;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-[#ff4438] selection:text-white">
+
+  <!-- Top Minimal Header -->
+  <header class="w-full border-b border-white/[0.07] bg-[#0a0a0c]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#ff4438] flex items-center justify-center shadow-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L19.5 11.5L15 21.5H9L4.5 11.5L12 2.5Z" fill="#0a0a0c"/>
+            <circle cx="12" cy="12.5" r="2" fill="#ffffff"/>
+          </svg>
+        </div>
+        <span class="font-extrabold text-lg tracking-tight text-white">INKOUT</span>
+      </div>
+
+      <div id="headerRoomMeta" class="hidden items-center gap-2">
+        <span class="text-xs font-semibold text-[#9ca3af] hidden sm:inline">Room</span>
+        <button id="headerCopyCodeBtn" title="Copy 6-Digit Room Code" class="btn-tactile text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl bg-[#18181f] hover:bg-[#22222b] border border-white/[0.12] text-white flex items-center gap-2">
+          <span id="headerRoomCode" class="tracking-[0.18em]">------</span>
+          <span id="headerCopyIcon">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </span>
+        </button>
+        <button id="leaveRoomBtn" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-[#9ca3af] hover:text-rose-400 border border-white/[0.08] transition">
+          Leave
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 ease-out transform -translate-y-3 scale-95">
+    <div id="toastInner" class="px-4 py-2 rounded-xl bg-[#191920] border border-white/[0.15] text-xs sm:text-sm font-semibold text-white shadow-2xl flex items-center gap-2.5">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-[#38bdf8]"></span>
+      <span id="toastText">Notification</span>
+    </div>
+  </div>
+
+  <!-- Main Viewport Container -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 flex flex-col justify-center relative">
+
+    <!-- =========================================================
+         SCREEN 1: LANDING / CREATE OR JOIN ROOM
+    ========================================================== -->
+    <section id="viewLanding" class="w-full max-w-md mx-auto space-y-6">
+      <div class="text-center space-y-2">
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+          Draw fast. Find the <span class="text-[#ff4438]">Impostor.</span>
+        </h1>
+        <p class="text-sm text-[#9ca3af] max-w-sm mx-auto leading-relaxed">
+          Everyone gets the same secret word except one player. Take turns sketching with limited ink, then vote out the liar.
+        </p>
+      </div>
+
+      <div class="studio-card p-5 sm:p-6 space-y-5">
+        <!-- Nickname Input -->
+        <div>
+          <label for="nicknameInput" class="block text-xs font-bold uppercase tracking-wider text-[#9ca3af] mb-2">
+            Your Nickname
+          </label>
+          <input
+            id="nicknameInput"
+            type="text"
+            maxlength="16"
+            placeholder="Enter a nickname..."
+            class="w-full px-4 py-3 rounded-xl bg-[#0a0a0c] border border-white/[0.1] focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20 focus:outline-none text-white font-semibold text-sm placeholder-[#52525b] transition"
+          />
+        </div>
+
+        <!-- Tactile Sliding Segmented Control -->
+        <div class="relative grid grid-cols-2 p-1 rounded-xl bg-[#0a0a0c] border border-white/[0.08]">
+          <div id="tabSliderPill" class="tab-pill-bg absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#1d1d24] border border-white/[0.1] shadow-sm"></div>
+          <button id="tabCreateBtn" type="button" class="relative z-10 py-2 text-xs sm:text-sm font-bold text-white transition-colors">
+            Create Room
+          </button>
+          <button id="tabJoinBtn" type="button" class="relative z-10 py-2 text-xs sm:text-sm font-bold text-[#9ca3af] hover:text-white transition-colors">
+            Join Room
+          </button>
+        </div>
+
+        <!-- Create Room Panel -->
+        <div id="panelCreate" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-[#9ca3af]">
+                Rounds
+              </label>
+              <span id="createRoundsLabel" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#38bdf8]/15 text-[#38bdf8]">
+                2 Rounds
+              </span>
+            </div>
+            <div class="grid grid-cols-5 gap-2" id="createRoundsSelector">
+              <button type="button" data-rounds="1" class="round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#0a0a0c] border border-white/[0.09] text-[#9ca3af] hover:border-white/25 transition">1</button>
+              <button type="button" data-rounds="2" class="round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#38bdf8]/15 border-2 border-[#38bdf8] text-white transition">2</button>
+              <button type="button" data-rounds="3" class="round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#0a0a0c] border border-white/[0.09] text-[#9ca3af] hover:border-white/25 transition">3</button>
+              <button type="button" data-rounds="4" class="round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#0a0a0c] border border-white/[0.09] text-[#9ca3af] hover:border-white/25 transition">4</button>
+              <button type="button" data-rounds="5" class="round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#0a0a0c] border border-white/[0.09] text-[#9ca3af] hover:border-white/25 transition">5</button>
+            </div>
+          </div>
+
+          <button id="createRoomBtn" type="button" class="btn-tactile w-full py-3.5 rounded-xl bg-[#ff4438] hover:bg-[#ff564b] text-white font-extrabold text-sm tracking-wide">
+            Create Room
+          </button>
+        </div>
+
+        <!-- Join Room Panel (6-Character Alphanumeric Code) -->
+        <div id="panelJoin" class="hidden space-y-4">
+          <div>
+            <label for="roomCodeInput" class="block text-xs font-bold uppercase tracking-wider text-[#9ca3af] mb-2">
+              6-Digit Room Code
+            </label>
+            <input
+              id="roomCodeInput"
+              type="text"
+              maxlength="6"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="7K9M2X"
+              class="w-full px-4 py-3 rounded-xl bg-[#0a0a0c] border border-white/[0.1] focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20 focus:outline-none text-white text-center text-2xl font-black tracking-[0.25em] uppercase placeholder-[#2e2e38] transition"
+            />
+          </div>
+
+          <button id="joinRoomBtn" type="button" class="btn-tactile w-full py-3.5 rounded-xl bg-[#38bdf8] hover:bg-[#56cbf9] text-[#050608] font-extrabold text-sm tracking-wide">
+            Join Room
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: WAITING LOBBY
+    ========================================================== -->
+    <section id="viewLobby" class="hidden w-full max-w-2xl mx-auto space-y-4">
+      <div class="studio-card p-5 sm:p-6 space-y-5">
+        <!-- Room Ticket Pass Header -->
+        <div class="ticket-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono-code font-extrabold uppercase tracking-widest text-[#38bdf8]">ROOM INVITE PASS</span>
+              <span class="text-[10px] font-mono-code text-[#64748b]">• 6-CHAR CODE</span>
+            </div>
+            <div class="flex items-center gap-3 mt-1.5">
+              <span id="lobbyCodeDisplay" class="font-mono-code text-2xl sm:text-3xl font-extrabold tracking-[0.22em] text-white">------</span>
+              <button id="copyLobbyCodeBtn" type="button" class="btn-tactile px-3 py-1.5 rounded-lg bg-[#171c26] hover:bg-[#1f2634] border border-white/[0.14] text-xs font-bold text-white flex items-center gap-1.5">
+                <span id="lobbyCopyIcon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </span>
+                <span id="lobbyCopyText">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Rounds Setting (Editable by Host, Viewable by Guests) -->
+          <div class="bg-[#11151e] border border-white/[0.08] rounded-xl p-3">
+            <div class="text-[10px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5] mb-1.5">
+              Rounds (<span id="lobbyRoundsVal" class="text-[#38bdf8]">2</span>)
+            </div>
+            <div id="lobbyRoundsControls" class="flex items-center gap-1.5">
+              <button data-lrounds="1" class="lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5]">1</button>
+              <button data-lrounds="2" class="lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5]">2</button>
+              <button data-lrounds="3" class="lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5]">3</button>
+              <button data-lrounds="4" class="lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5]">4</button>
+              <button data-lrounds="5" class="lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5]">5</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Players Roster Grid -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5]">
+              Players in Room (<span id="lobbyPlayerCount" class="text-white">0</span>/10)
+            </h2>
+            <span class="text-[10px] font-mono-code text-[#64748b]">MIN 3 PLAYERS</span>
+          </div>
+
+          <div id="lobbyPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Host Start Action / Guest Wait Message -->
+        <div class="pt-1">
+          <div id="hostStartArea" class="hidden space-y-2.5">
+            <button id="startGameBtn" type="button" class="btn-tactile w-full py-3.5 rounded-xl bg-[#ff4d2d] hover:bg-[#ff5f42] text-white font-extrabold text-sm uppercase tracking-wider">
+              Start Game
+            </button>
+            <p id="startMinPlayersHint" class="text-center text-xs font-medium text-[#8b95a5]">
+              Share code ------ with friends... Minimum 3 players to start.
+            </p>
+          </div>
+          <div id="guestWaitArea" class="hidden py-3.5 px-4 rounded-xl bg-[#0a0d12] border border-white/[0.08] text-center text-xs sm:text-sm font-medium text-[#8b95a5]">
+            Waiting for the room host to start the game...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 3: SECRET ROLE REVEAL
+    ========================================================== -->
+    <section id="viewReveal" class="hidden w-full max-w-md mx-auto">
+      <div class="studio-card p-6 sm:p-8 text-center space-y-5">
+        <div class="inline-block px-3 py-1 rounded-md bg-white/[0.05] border border-white/[0.1] font-mono-code text-xs font-extrabold text-[#38bdf8]">
+          ROUND 1 OF <span id="revealTotalRounds">2</span>
+        </div>
+
+        <div id="revealCardInner" class="role-card-animate py-8 px-5 rounded-2xl border-2 border-white/[0.12] bg-[#050608] space-y-2.5 shadow-2xl">
+          <div id="revealSubtitle" class="text-[11px] font-mono-code font-extrabold uppercase tracking-[0.24em] text-[#8b95a5]">
+            YOUR SECRET WORD IS
+          </div>
+          <div id="revealMainWord" class="font-syne text-3xl sm:text-4xl font-extrabold tracking-tight text-white break-words">
+            LOADING...
+          </div>
+          <p id="revealHintText" class="text-xs text-[#8b95a5] pt-2 max-w-xs mx-auto leading-relaxed">
+            Draw subtle clues so allies know you know it—without giving it away to the Impostor!
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="w-full h-1.5 bg-[#080a0e] rounded-full overflow-hidden border border-white/[0.07]">
+            <div id="revealProgressBar" class="h-full bg-[#38bdf8] transition-all duration-150" style="width: 100%"></div>
+          </div>
+          <p class="text-xs font-mono-code text-[#8b95a5]">
+            Blackboard opens in <span id="revealCountdownText" class="text-white font-extrabold">4</span>s...
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 4: TURN-BASED LIMITED-INK BLACK DRAWING BOARD
+    ========================================================== -->
+    <section id="viewDraw" class="hidden w-full space-y-3">
+      <!-- Top Studio HUD: Round Badge, Secret Peek Pill & Turn Queue -->
+      <div class="studio-card p-2.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div class="flex items-center justify-between md:justify-start gap-2.5">
+          <div class="px-3 py-1.5 rounded-lg bg-[#171c26] border border-white/[0.1] font-mono-code text-xs font-extrabold text-white shrink-0">
+            ROUND <span id="drawCurrentRound" class="text-[#38bdf8]">1</span>/<span id="drawTotalRounds">2</span>
+          </div>
+
+          <!-- Secret Word Reminder Pill (Click to peek/hide) -->
+          <button id="toggleSecretPill" type="button" class="px-3 py-1.5 rounded-lg bg-[#080a0e] border border-white/[0.1] hover:border-white/25 text-xs font-semibold flex items-center gap-2 transition">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b95a5" stroke-width="2.2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span id="drawSecretValue" class="font-mono-code font-extrabold text-white">••••••</span>
+            <span class="text-[10px] font-mono-code text-[#64748b] uppercase">hide</span>
+          </button>
+        </div>
+
+        <!-- Randomized Turn Order Queue -->
+        <div id="turnOrderStrip" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <!-- Turn chips rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Status Bar Above Tablet -->
+      <div id="turnStatusBar" class="px-4 py-2.5 rounded-xl bg-[#10131a] border border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="turnStatusDot" class="w-2.5 h-2.5 rounded-full bg-[#38bdf8]"></span>
+          <span id="turnStatusText" class="text-xs sm:text-sm font-bold text-white">Waiting...</span>
+        </div>
+        <span id="strokeCounterBadge" class="font-mono-code text-[11px] font-bold text-[#8b95a5]">0 STROKES</span>
+      </div>
+
+      <!-- Backlit Black Drafting Tablet -->
+      <div id="boardShellWrapper" class="black-board-shell w-full max-w-4xl mx-auto">
+        <div class="corner-mark corner-tl"></div>
+        <div class="corner-mark corner-tr"></div>
+        <div class="corner-mark corner-bl"></div>
+        <div class="corner-mark corner-br"></div>
+
+        <div id="canvasFrameWrapper" class="relative w-full aspect-[4/3] max-h-[58vh]">
+          <canvas id="sketchCanvas" class="black-board w-full h-full block cursor-none"></canvas>
+          <!-- Glowing Nib Preview Cursor -->
+          <div id="nibCursor" class="hidden pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 transition-transform duration-75" style="width: 10px; height: 10px;"></div>
+          <!-- Spectating Pill -->
+          <div id="canvasLockBadge" class="hidden absolute bottom-3 left-3 px-3 py-1 rounded-lg bg-[#10131a]/90 backdrop-blur-md border border-white/[0.12] text-[#cbd5e1] text-[11px] font-mono-code font-bold pointer-events-none">
+            SPECTATING TURN
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Bottom Studio Tool Dock -->
+      <div class="studio-card max-w-4xl mx-auto p-3.5 sm:p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+          <!-- Left: Ink Reservoir Gauge -->
+          <div class="lg:w-64 shrink-0 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5]">Ink Reservoir</span>
+              <span id="inkPercentText" class="font-mono-code text-xs font-extrabold text-[#10b981]">100%</span>
+            </div>
+            <div class="w-full h-3 rounded-md bg-[#050608] border border-white/[0.1] p-0.5 overflow-hidden">
+              <div id="inkBarFill" class="h-full rounded-sm bg-[#10b981] transition-all duration-100 ease-out" style="width: 100%"></div>
+            </div>
+            <p id="inkHelperText" class="text-[11px] text-[#64748b] truncate">
+              Drains fast as you draw. Confirm anytime!
+            </p>
+          </div>
+
+          <!-- Center & Right: Luminous Swatches, Nib Sizes, Undo & Confirm Turn -->
+          <div id="drawingToolsWrapper" class="flex flex-wrap items-center justify-between lg:justify-end gap-3 sm:gap-4 flex-1 transition-opacity duration-200">
+            <!-- 8 Luminous Swatches -->
+            <div class="flex items-center gap-1.5" id="colorPalette">
+              <button type="button" data-color="#FFFFFF" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FFFFFF] ring-2 ring-[#38bdf8] ring-offset-2 ring-offset-[#10131a] transition-transform hover:scale-110" title="Pure Chalk White"></button>
+              <button type="button" data-color="#38BDF8" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#38BDF8] border border-white/20 transition-transform hover:scale-110" title="Electric Cyan"></button>
+              <button type="button" data-color="#FB7185" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FB7185] border border-white/20 transition-transform hover:scale-110" title="Hot Coral"></button>
+              <button type="button" data-color="#A3E635" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#A3E635] border border-white/20 transition-transform hover:scale-110" title="Acid Lime"></button>
+              <button type="button" data-color="#FACC15" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FACC15] border border-white/20 transition-transform hover:scale-110" title="Amber Gold"></button>
+              <button type="button" data-color="#C084FC" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#C084FC] border border-white/20 transition-transform hover:scale-110" title="Neon Violet"></button>
+              <button type="button" data-color="#FB923C" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FB923C] border border-white/20 transition-transform hover:scale-110" title="Solar Orange"></button>
+              <button type="button" data-color="#F472B6" class="color-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F472B6] border border-white/20 transition-transform hover:scale-110" title="Hyper Pink"></button>
+            </div>
+
+            <!-- 3 Nib Sizes (Fine, Medium, Bold) -->
+            <div class="flex items-center gap-1 bg-[#080a0e] p-1 rounded-xl border border-white/[0.08]">
+              <button type="button" data-size="3" title="Fine Nib" class="size-btn w-8 h-8 rounded-lg bg-[#171c26] border border-[#38bdf8] flex items-center justify-center transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+              </button>
+              <button type="button" data-size="6" title="Medium Nib" class="size-btn w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              </button>
+              <button type="button" data-size="11" title="Bold Nib" class="size-btn w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center transition">
+                <span class="w-3.5 h-3.5 rounded-full bg-white"></span>
+              </button>
+            </div>
+
+            <!-- Undo & Confirm Turn -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button id="undoStrokeBtn" type="button" disabled class="btn-tactile h-10 px-3 rounded-xl bg-[#171c26] hover:bg-[#1f2634] border border-white/[0.12] text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M3 7v6h6"></path>
+                  <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                </svg>
+                Undo
+              </button>
+
+              <button id="confirmTurnBtn" type="button" disabled class="btn-tactile flex-1 sm:flex-initial h-10 px-4 rounded-xl bg-[#10b981] hover:bg-[#14c98d] text-[#05120d] font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Confirm Turn
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 5: VOTING PHASE
+    ========================================================== -->
+    <section id="viewVote" class="hidden w-full space-y-4">
+      <div class="studio-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#fb7185]">All Rounds Complete</span>
+          <h2 class="font-syne text-xl sm:text-2xl font-extrabold text-white">Who is the Impostor?</h2>
+        </div>
+        <div class="text-xs font-mono-code px-3.5 py-1.5 rounded-xl bg-[#080a0e] border border-white/[0.1] text-[#8b95a5]">
+          Votes cast: <span id="voteProgressCount" class="text-white font-extrabold">0/0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Final Collaborative Black Board Snapshot -->
+        <div class="lg:col-span-7 studio-card p-3.5">
+          <div class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5] mb-2 px-1">
+            Final Evidence Board
+          </div>
+          <div class="w-full aspect-[4/3]">
+            <canvas id="votePreviewCanvas" class="black-board w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Suspect Voting Cards -->
+        <div class="lg:col-span-5 studio-card p-4 space-y-3">
+          <div class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5]">
+            Select a Player to Accuse
+          </div>
+          <div id="voteCandidatesList" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+          <p id="voteStatusHint" class="text-xs text-[#8b95a5] pt-1">
+            Inspect the strokes! Once everyone locks a vote, the Impostor is revealed.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 6: RESULTS & REVEAL
+    ========================================================== -->
+    <section id="viewResults" class="hidden w-full max-w-3xl mx-auto space-y-4">
+      <div class="studio-card p-6 sm:p-8 text-center space-y-5">
+        <div id="resultWinnerBadge" class="inline-block px-4 py-1 rounded-full font-mono-code text-xs font-extrabold uppercase tracking-wider bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40">
+          CREW WINS!
+        </div>
+
+        <h2 id="resultHeadline" class="font-syne text-2xl sm:text-4xl font-extrabold text-white">
+          The Impostor was caught!
+        </h2>
+
+        <!-- Impostor & Secret Word Reveal Boxes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl mx-auto pt-1">
+          <div class="p-4 rounded-2xl bg-[#080a0e] border border-[#fb7185]/45">
+            <div class="text-[10px] font-mono-code font-extrabold uppercase tracking-wider text-[#fb7185]">The Impostor Was</div>
+            <div id="resultImpostorName" class="font-display text-2xl font-extrabold text-white mt-1">---</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#080a0e] border border-[#38bdf8]/45">
+            <div class="text-[10px] font-mono-code font-extrabold uppercase tracking-wider text-[#38bdf8]">The Secret Word Was</div>
+            <div id="resultSecretWord" class="font-display text-2xl font-extrabold text-white mt-1">---</div>
+          </div>
+        </div>
+
+        <!-- Vote Breakdown -->
+        <div class="max-w-xl mx-auto text-left pt-2">
+          <div class="text-[11px] font-mono-code font-extrabold uppercase tracking-wider text-[#8b95a5] mb-2">Vote Breakdown</div>
+          <div id="resultVoteBreakdown" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Play Again / Back to Lobby -->
+        <div class="pt-4 max-w-md mx-auto">
+          <button id="playAgainBtn" type="button" class="hidden btn-tactile w-full py-3.5 rounded-xl bg-[#ff4d2d] hover:bg-[#ff5f42] text-white font-extrabold text-sm uppercase tracking-wider">
+            Play Again (Back to Lobby)
+          </button>
+          <p id="resultsGuestWait" class="hidden text-xs font-medium text-[#8b95a5]">
+            Waiting for host to return everyone to the lobby...
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="w-full py-3 px-4 text-center text-xs text-[#52525b]">
+    INKOUT
+  </footer>
+
+  <!-- =========================================================
+       APPLICATION LOGIC + FIREBASE MULTIPLAYER + 3,000 WORDS
+  ========================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. DICTIONARY GENERATOR: 3,000+ DISTINCT DRAWABLE WORDS
+    // =========================================================================
+    function build3000WordDictionary() {
+      const baseWords = [
+        // Everyday Objects & Household
+        "Toaster", "Umbrella", "Backpack", "Toothbrush", "Scissors", "Flashlight", "Telescope", "Microscope",
+        "Hourglass", "Compass", "Padlock", "Keyhole", "Lightbulb", "Candle", "Lantern", "Matchstick",
+        "Broomstick", "Dustpan", "Vacuum", "Washing Machine", "Microwave", "Blender", "Coffee Maker", "Teapot",
+        "Kettle", "Frying Pan", "Rolling Pin", "Whisk", "Spatula", "Ladle", "Cutting Board", "Corkscrew",
+        "Bottle Opener", "Can Opener", "Thermos", "Lunchbox", "Trash Can", "Recycling Bin", "Shopping Cart", "Basket",
+        "Suitcase", "Briefcase", "Wallet", "Purse", "Coin", "Credit Card", "Receipt", "Stamp",
+        "Envelope", "Postcard", "Notebook", "Diary", "Bookmark", "Paperclip", "Stapler", "Tape Dispenser",
+        "Glue Stick", "Ruler", "Protractor", "Calculator", "Globe", "Atlas", "Magnifying Glass", "Binoculars",
+        "Camera", "Tripod", "Film Roll", "Projector", "Television", "Remote Control", "Radio", "Walkie Talkie",
+        "Headphones", "Earbuds", "Microphone", "Megaphone", "Speaker", "Record Player", "Vinyl Record", "Cassette Tape",
+        "Keyboard", "Computer Mouse", "Laptop", "Monitor", "Printer", "USB Drive", "Battery", "Extension Cord",
+        "Power Outlet", "Light Switch", "Ceiling Fan", "Air Conditioner", "Radiator", "Fireplace", "Chimney", "Thermometer",
+        "Clock", "Alarm Clock", "Pocket Watch", "Wristwatch", "Stopwatch", "Sundial", "Calendar", "Mirror",
+        "Hairbrush", "Comb", "Hairdryer", "Razor", "Toothpaste", "Soap Bar", "Sponge", "Towel",
+        "Bathrobe", "Slippers", "Hanger", "Clothespin", "Ironing Board", "Sewing Machine", "Needle", "Thread Spool",
+        "Button", "Zipper", "Safety Pin", "Thimble", "Yarn Ball", "Knitting Needles", "Pillow", "Blanket",
+        "Mattress", "Bunk Bed", "Hammock", "Rocking Chair", "Armchair", "Sofa", "Bookshelf", "Desk Lamp",
+        "Chandelier", "Curtains", "Blinds", "Doormat", "Welcome Sign", "Mailbox", "Birdhouse", "Wind Chime",
+        "Watering Can", "Garden Hose", "Wheelbarrow", "Shovel", "Rake", "Pitchfork", "Trowel", "Flowerpot",
+        "Lawnmower", "Chainsaw", "Axe", "Hatchet", "Hammer", "Screwdriver", "Wrench", "Pliers",
+        "Handsaw", "Drill", "Level", "Tape Measure", "Paintbrush", "Paint Roller", "Paint Bucket", "Ladder",
+        "Stepladder", "Toolbox", "Anvil", "Horseshoe", "Magnet", "Spring", "Gear", "Pulley",
+        "Anchor", "Life Preserver", "Buoy", "Fishing Rod", "Fishhook", "Tackle Box", "Net", "Oar",
+        "Paddle", "Compass Rose", "Treasure Chest", "Trophy", "Medal", "Crown", "Tiara", "Scepter",
+        "Magic Wand", "Crystal Ball", "Dreamcatcher", "Pinwheel", "Kite", "Yo-Yo", "Rubik's Cube",
+        "Chess Piece", "Dice", "Domino", "Playing Card", "Poker Chip", "Dartboard", "Dart", "Bowling Pin",
+        "Bowling Ball", "Ping Pong Paddle", "Badminton Shuttlecock", "Tennis Racket", "Baseball Bat", "Hockey Stick", "Golf Club", "Skateboard",
+        "Roller Skate", "Ice Skate", "Sled", "Snowboard", "Surfboard", "Boogie Board", "Snorkel", "Swim Goggles",
+        "Flippers", "Dumbbell", "Kettlebell", "Jump Rope", "Hula Hoop", "Treadmill", "Yoga Mat", "Whistle",
+        "Traffic Cone", "Stop Sign", "Traffic Light", "Parking Meter", "Fire Hydrant", "Streetlight", "Manhole Cover", "Bench",
+        "Fountain", "Statue", "Flagpole", "Banner", "Billboard", "Tent", "Sleeping Bag", "Campfire",
+        "Marshmallow Stick", "Canteen", "Swiss Army Knife", "Carabiner", "Rope", "First Aid Kit", "Bandage", "Stethoscope",
+        "Syringe", "Crutches", "Wheelchair", "Cast", "Microchip", "Satellite Dish", "Solar Panel", "Wind Turbine",
+
+        // Animals & Creatures
+        "Elephant", "Giraffe", "Zebra", "Lion", "Tiger", "Cheetah", "Leopard", "Jaguar",
+        "Panther", "Hippopotamus", "Rhinoceros", "Crocodile", "Alligator", "Chameleon", "Iguana", "Gecko",
+        "Komodo Dragon", "Tortoise", "Sea Turtle", "Rattlesnake", "Cobra", "Python", "Frog", "Toad",
+        "Salamander", "Axolotl", "Newt", "Kangaroo", "Koala", "Platypus", "Wombat", "Tasmanian Devil",
+        "Opossum", "Raccoon", "Skunk", "Badger", "Wolverine", "Otter", "Beaver", "Porcupine",
+        "Hedgehog", "Armadillo", "Anteater", "Sloth", "Monkey", "Chimpanzee", "Gorilla", "Orangutan",
+        "Baboon", "Lemur", "Meerkat", "Mongoose", "Hyena", "Jackal", "Wolf", "Coyote",
+        "Fox", "Arctic Fox", "Polar Bear", "Grizzly Bear", "Panda", "Red Panda", "Deer", "Moose",
+        "Elk", "Reindeer", "Antelope", "Gazelle", "Bison", "Buffalo", "Yak", "Camel",
+        "Llama", "Alpaca", "Horse", "Donkey", "Mule", "Pony", "Unicorn", "Pegasus",
+        "Cow", "Bull", "Pig", "Wild Boar", "Sheep", "Ram", "Goat", "Chicken",
+        "Rooster", "Chick", "Turkey", "Duck", "Goose", "Swan", "Flamingo", "Pelican",
+        "Seagull", "Albatross", "Puffin", "Penguin", "Ostrich", "Emu", "Peacock", "Toucan",
+        "Parrot", "Cockatoo", "Macaw", "Owl", "Eagle", "Hawk", "Falcon", "Vulture",
+        "Raven", "Crow", "Magpie", "Woodpecker", "Hummingbird", "Kingfisher", "Stork", "Heron",
+        "Crane", "Pigeon", "Dove", "Sparrow", "Robin", "Cardinal", "Blue Jay", "Bat",
+        "Squirrel", "Chipmunk", "Hamster", "Guinea Pig", "Mouse", "Rat", "Rabbit", "Hare",
+        "Ferret", "Weasel", "Mole", "Gopher", "Shark", "Hammerhead Shark", "Great White Shark", "Whale",
+        "Blue Whale", "Orca", "Dolphin", "Narwhal", "Beluga", "Walrus", "Seal", "Sea Lion",
+        "Manatee", "Octopus", "Squid", "Jellyfish", "Starfish", "Sea Urchin", "Seahorse", "Clownfish",
+        "Pufferfish", "Swordfish", "Anglerfish", "Stingray", "Manta Ray", "Eel", "Goldfish", "Koi Fish",
+        "Salmon", "Tuna", "Crab", "Hermit Crab", "Lobster", "Shrimp", "Clam", "Oyster",
+        "Snail", "Slug", "Earthworm", "Caterpillar", "Butterfly", "Moth", "Ladybug", "Beetle",
+        "Scarab", "Firefly", "Dragonfly", "Damselfly", "Grasshopper", "Cricket", "Praying Mantis", "Stick Bug",
+        "Ant", "Termite", "Honeybee", "Bumblebee", "Wasp", "Hornet", "Mosquito", "Housefly",
+        "Spider", "Tarantula", "Black Widow", "Scorpion", "Centipede", "Millipede", "Tick", "Flea",
+        "Tyrannosaurus", "Triceratops", "Stegosaurus", "Velociraptor", "Brachiosaurus", "Pterodactyl", "Mammoth", "Sabertooth Tiger",
+        "Dragon", "Phoenix", "Griffin", "Mermaid", "Centaur", "Minotaur", "Werewolf", "Yeti",
+
+        // Food, Drinks & Ingredients
+        "Pizza", "Hamburger", "Cheeseburger", "Hot Dog", "French Fries", "Taco", "Burrito", "Quesadilla",
+        "Nachos", "Sandwich", "Grilled Cheese", "Sub Sandwich", "Bagel", "Croissant", "Pretzel", "Baguette",
+        "Bread Loaf", "Toast", "Pancake", "Waffle", "French Toast", "Donut", "Muffin", "Cupcake",
+        "Birthday Cake", "Cheesecake", "Pie", "Apple Pie", "Brownie", "Cookie", "Chocolate Chip Cookie", "Macaron",
+        "Cinnamon Roll", "Eclair", "Tart", "Pudding", "Jello", "Ice Cream Cone", "Sundae", "Popsicle",
+        "Milkshake", "Smoothie", "Cotton Candy", "Lollipop", "Candy Cane", "Gummy Bear", "Jellybean", "Chocolate Bar",
+        "Marshmallow", "Popcorn", "Potato Chips", "Peanuts", "Almonds", "Walnut", "Acorn", "Coconut",
+        "Apple", "Banana", "Orange", "Lemon", "Lime", "Grapefruit", "Strawberry", "Blueberry",
+        "Raspberry", "Blackberry", "Cherry", "Watermelon", "Cantaloupe", "Honeydew", "Pineapple", "Mango",
+        "Papaya", "Kiwi", "Peach", "Pear", "Plum", "Apricot", "Grapes", "Pomegranate",
+        "Fig", "Date", "Avocado", "Tomato", "Carrot", "Broccoli", "Cauliflower", "Cabbage",
+        "Lettuce", "Spinach", "Kale", "Cucumber", "Zucchini", "Eggplant", "Bell Pepper", "Chili Pepper",
+        "Jalapeno", "Onion", "Garlic", "Potato", "Sweet Potato", "Corn on the Cob", "Peas", "Green Beans",
+        "Asparagus", "Celery", "Radish", "Turnip", "Beet", "Pumpkin", "Squash", "Mushroom",
+        "Olive", "Pickle", "Artichoke", "Ginger", "Sushi", "Sashimi", "Ramen", "Noodles",
+        "Spaghetti", "Meatball", "Lasagna", "Ravioli", "Macaroni", "Dumpling", "Spring Roll", "Fried Rice",
+        "Curry", "Stew", "Soup", "Chicken Noodle Soup", "Salad", "Taco Salad", "Steak", "Ribs",
+        "Bacon", "Sausage", "Fried Chicken", "Chicken Wing", "Roast Turkey", "Ham", "Meatloaf", "Kebab",
+        "Shrimp Cocktail", "Crab Legs", "Fish and Chips", "Omelet", "Fried Egg", "Boiled Egg", "Scrambled Eggs", "Cheese Wedge",
+        "Swiss Cheese", "Butter", "Yogurt", "Milk Carton", "Coffee Cup", "Espresso", "Latte", "Tea Bag",
+        "Hot Chocolate", "Lemonade", "Orange Juice", "Soda Can", "Root Beer Float", "Water Bottle", "Ketchup", "Mustard",
+        "Mayonnaise", "Hot Sauce", "Honey Jar", "Jam Jar", "Peanut Butter", "Maple Syrup", "Salt Shaker", "Pepper Mill",
+
+        // Vehicles & Transport
+        "Bicycle", "Tricycle", "Unicycle", "Tandem Bike", "Mountain Bike", "Motorcycle", "Scooter", "Moped",
+        "Hoverboard", "Segway", "Car", "Sports Car", "Convertible", "Sedan", "Hatchback",
+        "Station Wagon", "SUV", "Jeep", "Pickup Truck", "Semi Truck", "Dump Truck", "Garbage Truck", "Cement Mixer",
+        "Fire Truck", "Ambulance", "Police Car", "Taxi", "Limousine", "School Bus", "Double Decker Bus", "RV Camper",
+        "Van", "Minivan", "Tow Truck", "Forklift", "Bulldozer", "Excavator", "Crane", "Tractor",
+        "Combine Harvester", "Golf Cart", "Go-Kart", "Formula One Car", "Monster Truck", "Snowmobile", "Snowplow", "Zamboni",
+        "Train", "Steam Locomotive", "Bullet Train", "Subway", "Tram", "Cable Car", "Monorail", "Handcar",
+        "Airplane", "Jumbo Jet", "Biplane", "Glider", "Fighter Jet", "Stealth Bomber", "Helicopter", "Hot Air Balloon",
+        "Blimp", "Zeppelin", "Parachute", "Hang Glider", "Drone", "Rocket", "Space Shuttle", "Lunar Lander",
+        "UFO", "Flying Saucer", "Sailboat", "Yacht", "Speedboat", "Motorboat", "Rowboat", "Canoe",
+        "Kayak", "Gondola", "Ferry", "Cruise Ship", "Cargo Ship", "Tanker", "Battleship", "Aircraft Carrier",
+        "Submarine", "Jet Ski", "Catamaran", "Pirate Ship", "Viking Longship", "Raft", "Hovercraft",
+
+        // Places, Buildings & Landmarks
+        "House", "Cottage", "Cabin", "Mansion", "Castle", "Palace", "Fortress", "Tower",
+        "Lighthouse", "Windmill", "Watermill", "Barn", "Silo", "Greenhouse", "Treehouse", "Igloo",
+        "Tipi", "Yurt", "Pyramid", "Sphinx", "Colosseum", "Eiffel Tower", "Statue of Liberty", "Big Ben",
+        "Taj Mahal", "Great Wall", "Pagoda", "Temple", "Church", "Cathedral", "Mosque", "Synagogue",
+        "Skyscraper", "Apartment Building", "Hotel", "Motel", "Hospital", "School", "University", "Library",
+        "Museum", "Art Gallery", "Theater", "Cinema", "Stadium", "Arena", "Circus Tent", "Amusement Park",
+        "Ferris Wheel", "Roller Coaster", "Carousel", "Water Park", "Zoo", "Aquarium", "Airport", "Train Station",
+        "Bus Stop", "Gas Station", "Car Wash", "Parking Garage", "Bridge", "Suspension Bridge", "Drawbridge", "Tunnel",
+        "Dam", "Canal", "Harbor", "Pier", "Boardwalk", "Beach", "Island", "Desert",
+        "Oasis", "Jungle", "Rainforest", "Forest", "Woods", "Meadow", "Prairie", "Swamp",
+        "Marsh", "Mountain", "Volcano", "Canyon", "Cliff", "Cave", "Waterfall", "River",
+        "Stream", "Lake", "Pond", "Glacier", "Iceberg", "Coral Reef", "Trench", "Geyser",
+        "Hot Spring", "Crater", "Valley", "Hill", "Sand Dune", "Farm", "Orchard", "Vineyard",
+        "Garden", "Park", "Playground", "Skatepark", "Cemetery", "Bakery", "Butcher Shop", "Grocery Store",
+        "Supermarket", "Mall", "Restaurant", "Cafe", "Diner", "Barbershop", "Post Office", "Bank",
+        "Police Station", "Fire Station", "Prison", "Factory", "Warehouse", "Power Plant", "Observatory", "Space Station",
+
+        // Clothing & Accessories
+        "T-Shirt", "Polo Shirt", "Dress Shirt", "Blouse", "Sweater", "Cardigan", "Hoodie", "Sweatshirt",
+        "Jacket", "Leather Jacket", "Denim Jacket", "Blazer", "Suit", "Tuxedo", "Coat", "Trench Coat",
+        "Raincoat", "Poncho", "Parka", "Vest", "Jeans", "Trousers", "Shorts", "Cargo Pants",
+        "Sweatpants", "Leggings", "Skirt", "Miniskirt", "Dress", "Evening Gown", "Wedding Dress", "Overalls",
+        "Jumpsuit", "Pajamas", "Nightgown", "Swimsuit", "Bikini", "Swim Trunks", "Wetsuit", "Apron",
+        "Lab Coat", "Chef Hat", "Baseball Cap", "Beanie", "Fedora", "Cowboy Hat", "Top Hat", "Sombrero",
+        "Beret", "Sun Hat", "Bucket Hat", "Hard Hat", "Helmet", "Bike Helmet", "Viking Helmet",
+        "Headband", "Bandana", "Scarf", "Necktie", "Bow Tie", "Belt", "Suspenders", "Gloves",
+        "Mittens", "Socks", "Stockings", "Sneakers", "Running Shoes", "Boots", "Cowboy Boots", "Rain Boots",
+        "Hiking Boots", "High Heels", "Sandals", "Flip-Flops", "Loafers", "Ballet Slippers", "Clogs", "Sunglasses",
+        "Eyeglasses", "Monocle", "Goggles", "Watch", "Bracelet", "Necklace", "Ring", "Earrings",
+        "Brooch", "Cufflinks", "Locket", "Pendant", "Fanny Pack", "Duffel Bag", "Tote Bag",
+
+        // Nature, Weather & Space
+        "Sun", "Moon", "Crescent Moon", "Full Moon", "Star", "Shooting Star", "Constellation", "Galaxy",
+        "Milky Way", "Nebula", "Black Hole", "Planet", "Earth", "Mars", "Saturn", "Jupiter",
+        "Comet", "Asteroid", "Meteor", "Eclipse", "Cloud", "Raincloud", "Thundercloud", "Raindrop",
+        "Puddle", "Rainbow", "Lightning", "Tornado", "Hurricane", "Snowflake", "Snowman", "Snowball",
+        "Icicle", "Frost", "Hail", "Fog", "Wind", "Breeze", "Sunbeam", "Shadow",
+        "Tree", "Oak Tree", "Pine Tree", "Palm Tree", "Willow Tree", "Bonsai Tree", "Cactus", "Bush",
+        "Shrub", "Hedge", "Fern", "Moss", "Grass", "Clover", "Four-Leaf Clover", "Dandelion",
+        "Sunflower", "Rose", "Tulip", "Daisy", "Lily", "Orchid", "Lotus", "Hibiscus",
+        "Marigold", "Lavender", "Poppy", "Daffodil", "Violet", "Venus Flytrap", "Bamboo", "Vine",
+        "Ivy", "Seaweed", "Kelp", "Coral", "Leaf", "Autumn Leaf", "Maple Leaf", "Pinecone",
+        "Seed", "Root", "Branch", "Twig", "Log", "Tree Stump", "Bark",
+        "Rock", "Boulder", "Pebble", "Crystal", "Diamond", "Ruby", "Emerald", "Sapphire",
+        "Gold Nugget", "Coal", "Fossil", "Amber", "Seashell", "Conch Shell", "Sandcastle", "Wave",
+        "Tsunami", "Whirlpool", "Flame", "Bonfire", "Smoke", "Ash", "Spark", "Lava",
+
+        // Music, Art & Entertainment
+        "Guitar", "Electric Guitar", "Acoustic Guitar", "Bass Guitar", "Ukulele", "Banjo", "Mandolin", "Violin",
+        "Cello", "Double Bass", "Harp", "Piano", "Grand Piano", "Accordion", "Harmonica",
+        "Flute", "Clarinet", "Oboe", "Saxophone", "Trumpet", "Trombone", "French Horn", "Tuba",
+        "Bagpipes", "Drum", "Snare Drum", "Drum Set", "Bongo Drums", "Tambourine", "Maracas", "Xylophone",
+        "Triangle", "Cymbals", "Gong", "Bell", "Cowbell", "Metronome", "Music Note", "Treble Clef",
+        "Tuning Fork", "Music Stand", "Conductor Baton", "Easel", "Canvas", "Palette", "Watercolor",
+        "Crayon", "Marker", "Colored Pencil", "Chalk", "Charcoal", "Sketchbook", "Origami", "Paper Airplane",
+        "Sculpture", "Pottery Wheel", "Clay Vase", "Mask", "Theater Masks", "Puppet", "Marionette", "Juggling Pins",
+        "Magic Hat", "Rabbit in Hat", "Playing Cards", "Board Game", "Checkers", "Chessboard", "Jigsaw Puzzle", "Crossword",
+        "Video Game Controller", "Arcade Machine", "Joystick", "VR Headset", "Clapperboard", "Film Reel", "Spotlight", "Stage",
+        "Curtain", "Ticket", "Popcorn Bucket", "3D Glasses", "Oscar Statue", "Gramophone", "Jukebox", "Disco Ball",
+
+        // Professions, People & Fantasy Characters
+        "Astronaut", "Firefighter", "Police Officer", "Doctor", "Nurse", "Surgeon", "Dentist", "Scientist",
+        "Chemist", "Professor", "Teacher", "Student", "Librarian", "Chef", "Baker", "Waiter",
+        "Barista", "Farmer", "Gardener", "Fisherman", "Lumberjack", "Carpenter", "Plumber", "Electrician",
+        "Mechanic", "Welder", "Construction Worker", "Architect", "Engineer", "Pilot", "Flight Attendant", "Sailor",
+        "Captain", "Pirate", "Buccaneer", "Ninja", "Samurai", "Knight", "Viking", "Gladiator",
+        "Archer", "Cowboy", "Sheriff", "Detective", "Spy", "Secret Agent", "Judge", "Lawyer",
+        "Artist", "Painter", "Photographer", "Sculptor", "Musician", "Rock Star", "DJ", "Dancer",
+        "Ballerina", "Actor", "Clown", "Magician", "Acrobat", "Juggler", "Mime", "Athlete",
+        "Swimmer", "Runner", "Cyclist", "Boxer", "Wrestler", "Karate Master", "Surfer", "Skier",
+        "Snowboarder", "Climber", "Explorer", "Archaeologist", "Diver", "Lifeguard", "Zookeeper", "Veterinarian",
+        "King", "Queen", "Prince", "Princess", "Wizard", "Witch", "Sorcerer", "Fairy",
+        "Elf", "Dwarf", "Goblin", "Troll", "Ogre", "Giant", "Vampire", "Zombie",
+        "Ghost", "Skeleton", "Mummy", "Frankenstein", "Alien", "Robot", "Cyborg", "Superhero",
+        "Scarecrow", "Gingerbread Man", "Gnome", "Genie", "Leprechaun", "Cupid", "Angel",
+
+        // Body Parts & Health
+        "Eye", "Eyebrow", "Eyelash", "Nose", "Ear", "Mouth", "Lips", "Tongue",
+        "Tooth", "Teeth", "Smile", "Mustache", "Beard", "Hair", "Braid", "Ponytail",
+        "Head", "Face", "Neck", "Shoulder", "Arm", "Elbow", "Forearm", "Wrist",
+        "Hand", "Palm", "Fingers", "Thumb", "Fist", "Fingernail", "Chest", "Ribcage",
+        "Heart", "Lungs", "Stomach", "Brain", "Skull", "Spine", "Back", "Waist",
+        "Hip", "Leg", "Thigh", "Knee", "Shin", "Calf", "Ankle", "Foot",
+        "Heel", "Toes", "Footprint", "Fingerprint", "Muscle", "Bone", "Blood Drop",
+        "Tear", "Sweat Drop", "Freckles", "Dimple", "Wrinkle", "Scar", "Band-Aid", "Pill",
+
+        // Actions, Events & Concepts
+        "Birthday", "Wedding", "Graduation", "Parade", "Carnival", "Festival", "Fireworks", "Picnic",
+        "Barbecue", "Camping", "Fishing", "Hiking", "Swimming", "Surfing", "Skiing", "Skating",
+        "Bowling", "Golfing", "Tennis", "Basketball", "Soccer", "Football", "Baseball", "Volleyball",
+        "Archery", "Fencing", "Boxing", "Weightlifting", "Yoga", "Meditation", "Sleeping", "Dreaming",
+        "Yawning", "Sneezing", "Coughing", "Laughing", "Crying", "Singing", "Dancing", "Whistling",
+        "Clapping", "Waving", "Pointing", "Saluting", "Shaking Hands", "Hugging", "High Five", "Thumbs Up",
+        "Running", "Jumping", "Climbing", "Falling", "Tripping", "Slipping", "Balancing", "Juggling",
+        "Reading", "Writing", "Painting", "Drawing", "Cooking", "Baking", "Eating", "Drinking",
+        "Shopping", "Driving", "Flying", "Sailing", "Rowing", "Digging", "Planting", "Watering",
+        "Hammering", "Sawing", "Drilling", "Sweeping", "Mopping", "Vacuuming", "Washing", "Ironing",
+        "Sewing", "Knitting", "Wrapping", "Unboxing", "Photography", "Filming", "Broadcasting", "Recycling",
+        "Sunrise", "Sunset", "Midnight", "Noon", "Spring", "Summer", "Autumn", "Winter",
+        "Traffic Jam", "Rush Hour", "Detour", "Shortcut", "Dead End", "Crossroads", "Maze", "Labyrinth",
+        "Treasure Hunt", "Hide and Seek", "Tag", "Hopscotch", "Tug of War", "Arm Wrestling", "Pillow Fight", "Snowball Fight"
+      ];
+
+      const compoundPrefixes = [
+        "Baby", "Giant", "Golden", "Frozen", "Flying", "Mechanical", "Wooden", "Electric",
+        "Tiny", "Broken", "Melting", "Sleeping", "Spooky", "Pirate", "Space", "Underwater",
+        "Paper", "Glass", "Flaming", "Royal", "Ancient", "Cyber", "Rainbow", "Miniature",
+        "Neon", "Crystal", "Shadow", "Clockwork"
+      ];
+
+      const compoundTargets = [
+        "Dragon", "Castle", "Robot", "Guitar", "Ship", "Crown", "Apple", "Clock",
+        "Hammer", "Tree", "Whale", "Spider", "Train", "Key", "Mask", "Sword",
+        "Bridge", "Owl", "Pizza", "Book", "Balloon", "Shark", "Rocket", "Teapot",
+        "Bicycle", "Camera", "Lantern", "Trophy", "Cactus", "Lighthouse", "Submarine", "Penguin",
+        "Unicorn", "Volcano", "Compass", "Anchor", "Telescope", "Violin", "Mushroom", "Dinosaur",
+        "Helicopter", "Snowman", "Octopus", "Pyramid", "Windmill", "Scarecrow", "Dragonfly", "Chameleon",
+        "Phoenix", "Anchor", "Scorpion", "hourglass", "Skull", "Planet", "Compass", "Lantern"
+      ];
+
+      const uniqueSet = new Set(baseWords.map((w) => w.trim()));
+
+      for (const prefix of compoundPrefixes) {
+        for (const target of compoundTargets) {
+          if (uniqueSet.size >= 3000) break;
+          const formattedTarget = target.charAt(0).toUpperCase() + target.slice(1);
+          uniqueSet.add(`${prefix} ${formattedTarget}`);
+        }
+        if (uniqueSet.size >= 3000) break;
+      }
+
+      const fallbackNouns = [
+        "Anchor", "Beacon", "Chisel", "Dagger", "Ember", "Falcon", "Gargoyle", "Harpoon",
+        "Ivory", "Javelin", "Kestrel", "Locket", "Monolith", "Nautilus", "Obelisk", "Pendulum",
+        "Quiver", "Relic", "Sextant", "Trident", "Urn", "Vortex", "Wagon", "Zephyr"
+      ];
+      let idx = 1;
+      while (uniqueSet.size < 3000) {
+        const noun = fallbackNouns[idx % fallbackNouns.length];
+        const pref = compoundPrefixes[(idx * 7) % compoundPrefixes.length];
+        uniqueSet.add(`${pref} ${noun} #${idx}`);
+        idx++;
+      }
+
+      return Array.from(uniqueSet).slice(0, 3000);
+    }
+
+    const WORD_DICTIONARY = build3000WordDictionary();
+
+    // =========================================================================
+    // 2. FIREBASE INITIALIZATION & AUTHENTICATION
+    // =========================================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "inkout-party-game";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let useLocalFallback = false;
+    let localFallbackRoom = null;
+
+    async function initBackend() {
+      if (!firebaseConfig) {
+        useLocalFallback = true;
+        return;
+      }
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+      } catch (err) {
+        console.warn("Firebase init fallback triggered:", err);
+        useLocalFallback = true;
+      }
+    }
+
+    const backendReadyPromise = initBackend();
+
+    function getMyId() {
+      if (currentUser && currentUser.uid) return currentUser.uid;
+      let stored = sessionStorage.getItem("inkout_uid");
+      if (!stored) {
+        stored = "player_" + crypto.randomUUID().slice(0, 8);
+        sessionStorage.setItem("inkout_uid", stored);
+      }
+      return stored;
+    }
+
+    function getRoomDocRef(code) {
+      return doc(db, "artifacts", appId, "public", "data", "inkout_rooms", code);
+    }
+
+    // =========================================================================
+    // 4. APP STATE & CONSTANTS
+    // =========================================================================
+    const AVATAR_COLORS = [
+      "#38bdf8", "#fb7185", "#a3e635", "#facc15", "#c084fc",
+      "#fb923c", "#f472b6", "#2dd4bf", "#818cf8", "#f87171"
+    ];
+
+    // Fast-draining ink budget (480 normalized units on a 1000x750 board)
+    const MAX_INK_BUDGET = 480;
+
+    const state = {
+      myId: null,
+      nickname: "",
+      selectedCreateRounds: 2,
+      roomCode: null,
+      roomData: null,
+      unsubscribeRoom: null,
+      activeViewName: "landing",
+
+      // Drawing local state (Default White for Pure Black Board)
+      brushColor: "#FFFFFF",
+      brushSize: 3,
+      isDrawing: false,
+      currentStrokePoints: [],
+      myTurnStrokes: [],
+      inkUsedThisTurn: 0,
+      secretHidden: false,
+
+      // Timers
+      revealInterval: null
+    };
+
+    // =========================================================================
+    // 5. DOM REFERENCES & SMOOTH VIEW TRANSITIONS
+    // =========================================================================
+    const views = {
+      landing: document.getElementById("viewLanding"),
+      lobby: document.getElementById("viewLobby"),
+      reveal: document.getElementById("viewReveal"),
+      draw: document.getElementById("viewDraw"),
+      vote: document.getElementById("viewVote"),
+      results: document.getElementById("viewResults")
+    };
+
+    function showView(viewName) {
+      const isChanging = state.activeViewName !== viewName;
+      state.activeViewName = viewName;
+
+      Object.entries(views).forEach(([key, el]) => {
+        if (key === viewName) {
+          el.classList.remove("hidden");
+          if (isChanging) {
+            el.classList.remove("view-animate");
+            void el.offsetWidth;
+            el.classList.add("view-animate");
+          }
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+
+      const headerMeta = document.getElementById("headerRoomMeta");
+      if (viewName === "landing") {
+        headerMeta.classList.add("hidden");
+        headerMeta.classList.remove("flex");
+      } else {
+        headerMeta.classList.remove("hidden");
+        headerMeta.classList.add("flex");
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const text = document.getElementById("toastText");
+      const dot = document.getElementById("toastDot");
+
+      text.textContent = msg;
+      dot.style.backgroundColor = type === "error" ? "#fb7185" : type === "success" ? "#10b981" : "#38bdf8";
+
+      banner.classList.remove("opacity-0", "-translate-y-3", "scale-95");
+      banner.classList.add("opacity-100", "translate-y-0", "scale-100");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add("opacity-0", "-translate-y-3", "scale-95");
+        banner.classList.remove("opacity-100", "translate-y-0", "scale-100");
+      }, 2600);
+    }
+
+    function copyTextToClipboard(text, source = "lobby") {
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      tempInput.style.position = "fixed";
+      tempInput.style.left = "-9999px";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        showToast(`COPIED ROOM CODE: ${text}`, "success");
+
+        // Visual checkmark feedback in Lobby & Header
+        const checkSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.8"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+
+        const hIcon = document.getElementById("headerCopyIcon");
+        const lIcon = document.getElementById("lobbyCopyIcon");
+        const lText = document.getElementById("lobbyCopyText");
+        if (hIcon) hIcon.innerHTML = checkSvg;
+        if (lIcon) lIcon.innerHTML = checkSvg;
+        if (lText) lText.textContent = "COPIED";
+
+        setTimeout(() => {
+          if (hIcon) hIcon.innerHTML = copySvg;
+          if (lIcon) lIcon.innerHTML = copySvg;
+          if (lText) lText.textContent = "Copy";
+        }, 1800);
+      } catch (e) {
+        showToast("Could not copy code", "error");
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // Generate a 6-character alphanumeric invite code mixing unambiguous letters & numbers (at least 2 digits + 2 letters)
+    function generateRoomCode() {
+      const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const digits = "23456789";
+      const allChars = letters + digits;
+
+      const chars = [
+        digits[Math.floor(Math.random() * digits.length)],
+        digits[Math.floor(Math.random() * digits.length)],
+        letters[Math.floor(Math.random() * letters.length)],
+        letters[Math.floor(Math.random() * letters.length)],
+        allChars[Math.floor(Math.random() * allChars.length)],
+        allChars[Math.floor(Math.random() * allChars.length)]
+      ];
+
+      return shuffleArray(chars).join("");
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Custom geometric SVG badge per player index
+    function getPlayerGeometricSvg(index) {
+      const shapes = [
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,3 21,19 3,19" fill="#050608"/></svg>`,
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" rx="2" fill="#050608"/></svg>`,
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,12 12,22 2,12" fill="#050608"/></svg>`,
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" fill="#050608"/></svg>`,
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 20.66,7 20.66,17 12,22 3.34,17 3.34,7" fill="#050608"/></svg>`,
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#050608"/></svg>`
+      ];
+      return shapes[index % shapes.length];
+    }
+
+    // =========================================================================
+    // 6. ROOM SYNC ENGINE (FIRESTORE)
+    // =========================================================================
+    async function saveRoomState(code, data) {
+      if (useLocalFallback) {
+        localFallbackRoom = JSON.parse(JSON.stringify(data));
+        handleRoomSnapshot(localFallbackRoom);
+        return;
+      }
+      await setDoc(getRoomDocRef(code), data);
+    }
+
+    async function patchRoomState(code, partial) {
+      if (useLocalFallback) {
+        localFallbackRoom = { ...localFallbackRoom, ...partial };
+        handleRoomSnapshot(localFallbackRoom);
+        return;
+      }
+      await updateDoc(getRoomDocRef(code), partial);
+    }
+
+    function subscribeToRoom(code) {
+      if (state.unsubscribeRoom) {
+        state.unsubscribeRoom();
+        state.unsubscribeRoom = null;
+      }
+
+      if (useLocalFallback) {
+        handleRoomSnapshot(localFallbackRoom);
+        return;
+      }
+
+      state.unsubscribeRoom = onSnapshot(
+        getRoomDocRef(code),
+        (snapshot) => {
+          if (!snapshot.exists()) {
+            showToast("Room closed or no longer exists.", "error");
+            exitRoomToLanding();
+            return;
+          }
+          handleRoomSnapshot(snapshot.data());
+        },
+        (error) => {
+          console.error("Room sync error:", error);
+          showToast("Connection hiccup. Retrying...", "error");
+        }
+      );
+    }
+
+    function exitRoomToLanding() {
+      if (state.unsubscribeRoom) {
+        state.unsubscribeRoom();
+        state.unsubscribeRoom = null;
+      }
+      clearInterval(state.revealInterval);
+      state.roomCode = null;
+      state.roomData = null;
+      state.myTurnStrokes = [];
+      state.inkUsedThisTurn = 0;
+      showView("landing");
+    }
+
+    // =========================================================================
+    // 7. LANDING PAGE EVENTS
+    // =========================================================================
+    const tabCreateBtn = document.getElementById("tabCreateBtn");
+    const tabJoinBtn = document.getElementById("tabJoinBtn");
+    const tabSliderPill = document.getElementById("tabSliderPill");
+    const panelCreate = document.getElementById("panelCreate");
+    const panelJoin = document.getElementById("panelJoin");
+
+    tabCreateBtn.addEventListener("click", () => {
+      tabSliderPill.style.transform = "translateX(0%)";
+      tabCreateBtn.className = "relative z-10 py-2 text-xs sm:text-sm font-bold text-white transition-colors";
+      tabJoinBtn.className = "relative z-10 py-2 text-xs sm:text-sm font-bold text-[#8b95a5] hover:text-white transition-colors";
+      panelCreate.classList.remove("hidden");
+      panelJoin.classList.add("hidden");
+    });
+
+    tabJoinBtn.addEventListener("click", () => {
+      tabSliderPill.style.transform = "translateX(100%)";
+      tabJoinBtn.className = "relative z-10 py-2 text-xs sm:text-sm font-bold text-white transition-colors";
+      tabCreateBtn.className = "relative z-10 py-2 text-xs sm:text-sm font-bold text-[#8b95a5] hover:text-white transition-colors";
+      panelJoin.classList.remove("hidden");
+      panelCreate.classList.add("hidden");
+      document.getElementById("roomCodeInput").focus();
+    });
+
+    // Enforce clean alphanumeric uppercase input for 6-character code
+    const roomCodeInputEl = document.getElementById("roomCodeInput");
+    roomCodeInputEl.addEventListener("input", () => {
+      roomCodeInputEl.value = roomCodeInputEl.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+    });
+
+    document.querySelectorAll(".round-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = parseInt(btn.dataset.rounds, 10);
+        state.selectedCreateRounds = val;
+        document.getElementById("createRoundsLabel").textContent = `${val} Round${val > 1 ? "s" : ""}`;
+        document.querySelectorAll(".round-opt").forEach((b) => {
+          const active = parseInt(b.dataset.rounds, 10) === val;
+          b.className = active
+            ? "round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#38bdf8]/15 border-2 border-[#38bdf8] text-white transition"
+            : "round-opt py-2.5 rounded-xl text-sm font-extrabold bg-[#0a0a0c] border border-white/[0.09] text-[#9ca3af] hover:border-white/25 transition";
+        });
+      });
+    });
+
+    document.getElementById("createRoomBtn").addEventListener("click", async () => {
+      const nick = document.getElementById("nicknameInput").value.trim();
+      if (!nick) {
+        showToast("Enter a nickname first!", "error");
+        document.getElementById("nicknameInput").focus();
+        return;
+      }
+
+      const btn = document.getElementById("createRoomBtn");
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+
+      await backendReadyPromise;
+      state.myId = getMyId();
+      state.nickname = nick;
+
+      const code = generateRoomCode();
+      const initialRoom = {
+        code,
+        hostId: state.myId,
+        phase: "lobby",
+        totalRounds: state.selectedCreateRounds,
+        currentRound: 1,
+        turnOrder: [],
+        turnIndex: 0,
+        secretWord: "",
+        impostorId: "",
+        revealStartedAt: 0,
+        strokesJson: "[]",
+        votes: {},
+        players: [
+          {
+            id: state.myId,
+            name: nick,
+            color: AVATAR_COLORS[0]
+          }
+        ],
+        updatedAt: Date.now()
+      };
+
+      try {
+        await saveRoomState(code, initialRoom);
+        state.roomCode = code;
+        subscribeToRoom(code);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to create room.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Room";
+      }
+    });
+
+    document.getElementById("joinRoomBtn").addEventListener("click", async () => {
+      const nick = document.getElementById("nicknameInput").value.trim();
+      const code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+
+      if (!nick) {
+        showToast("Enter a nickname first!", "error");
+        document.getElementById("nicknameInput").focus();
+        return;
+      }
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        showToast("Enter a valid 6-digit alphanumeric code.", "error");
+        document.getElementById("roomCodeInput").focus();
+        return;
+      }
+
+      const btn = document.getElementById("joinRoomBtn");
+      btn.disabled = true;
+      btn.textContent = "Joining...";
+
+      await backendReadyPromise;
+      state.myId = getMyId();
+      state.nickname = nick;
+
+      try {
+        if (useLocalFallback) {
+          showToast("Room not found in offline mode.", "error");
+          return;
+        }
+
+        const snap = await getDoc(getRoomDocRef(code));
+        if (!snap.exists()) {
+          showToast(`Room "${code}" does not exist.`, "error");
+          return;
+        }
+
+        const room = snap.data();
+        if (room.phase !== "lobby") {
+          showToast("Game already in progress in that room.", "error");
+          return;
+        }
+        if (room.players.length >= 10) {
+          showToast("Room is full (max 10 players).", "error");
+          return;
+        }
+
+        const alreadyIn = room.players.some((p) => p.id === state.myId);
+        let updatedPlayers = [...room.players];
+        if (!alreadyIn) {
+          updatedPlayers.push({
+            id: state.myId,
+            name: nick,
+            color: AVATAR_COLORS[updatedPlayers.length % AVATAR_COLORS.length]
+          });
+          await patchRoomState(code, {
+            players: updatedPlayers,
+            updatedAt: Date.now()
+          });
+        }
+
+        state.roomCode = code;
+        subscribeToRoom(code);
+      } catch (err) {
+        console.error(err);
+        showToast("Could not join room.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Join Room";
+      }
+    });
+
+    document.getElementById("headerCopyCodeBtn").addEventListener("click", () => {
+      if (state.roomCode) copyTextToClipboard(state.roomCode);
+    });
+    document.getElementById("copyLobbyCodeBtn").addEventListener("click", () => {
+      if (state.roomCode) copyTextToClipboard(state.roomCode);
+    });
+    document.getElementById("leaveRoomBtn").addEventListener("click", async () => {
+      if (!state.roomData || !state.roomCode) {
+        exitRoomToLanding();
+        return;
+      }
+      const room = state.roomData;
+      const remaining = room.players.filter((p) => p.id !== state.myId);
+      if (remaining.length > 0 && !useLocalFallback) {
+        const nextHost = room.hostId === state.myId ? remaining[0].id : room.hostId;
+        await patchRoomState(state.roomCode, {
+          players: remaining,
+          hostId: nextHost
+        }).catch(() => {});
+      }
+      exitRoomToLanding();
+    });
+
+    // =========================================================================
+    // 8. LOBBY LOGIC (ROUNDS CONFIG & START GAME — NO BOTS)
+    // =========================================================================
+    document.querySelectorAll(".lobby-round-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const room = state.roomData;
+        if (!room || room.hostId !== state.myId) return;
+        const val = parseInt(btn.dataset.lrounds, 10);
+        await patchRoomState(room.code, {
+          totalRounds: val,
+          updatedAt: Date.now()
+        });
+      });
+    });
+
+    document.getElementById("startGameBtn").addEventListener("click", async () => {
+      const room = state.roomData;
+      if (!room || room.hostId !== state.myId) return;
+      if (room.players.length < 3) {
+        showToast("Need at least 3 players to start!", "error");
+        return;
+      }
+
+      const secretWord = WORD_DICTIONARY[Math.floor(Math.random() * WORD_DICTIONARY.length)];
+      const randomImpostor = room.players[Math.floor(Math.random() * room.players.length)].id;
+      const randomizedOrder = shuffleArray(room.players.map((p) => p.id));
+
+      await patchRoomState(room.code, {
+        phase: "reveal",
+        currentRound: 1,
+        turnOrder: randomizedOrder,
+        turnIndex: 0,
+        secretWord,
+        impostorId: randomImpostor,
+        revealStartedAt: Date.now(),
+        strokesJson: "[]",
+        votes: {},
+        updatedAt: Date.now()
+      });
+    });
+
+    // =========================================================================
+    // 9. BLACK DRAWING BOARD ENGINE & GLOWING NIB CURSOR
+    // =========================================================================
+    const canvas = document.getElementById("sketchCanvas");
+    const ctx = canvas.getContext("2d");
+    const nibCursor = document.getElementById("nibCursor");
+
+    const LOGICAL_W = 1000;
+    const LOGICAL_H = 750;
+
+    function resizeCanvasResolution() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      redrawAllCanvasStrokes();
+    }
+
+    window.addEventListener("resize", () => {
+      if (!views.draw.classList.contains("hidden")) {
+        resizeCanvasResolution();
+      }
+      if (!views.vote.classList.contains("hidden")) {
+        renderVotePreviewCanvas();
+      }
+    });
+
+    function getParsedStrokes(room) {
+      if (!room || !room.strokesJson) return [];
+      try {
+        return JSON.parse(room.strokesJson);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function drawStrokeListToContext(targetCtx, width, height, strokes) {
+      targetCtx.clearRect(0, 0, width, height);
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+
+      const scaleX = width / LOGICAL_W;
+      const scaleY = height / LOGICAL_H;
+
+      for (const stroke of strokes) {
+        if (!stroke.points || stroke.points.length === 0) continue;
+        const strokeColor = stroke.color || "#FFFFFF";
+        targetCtx.strokeStyle = strokeColor;
+        targetCtx.fillStyle = strokeColor;
+        targetCtx.lineWidth = (stroke.size || 3) * scaleX * 1.55;
+
+        // Subtle luminous glow on the pure black board
+        targetCtx.shadowColor = strokeColor;
+        targetCtx.shadowBlur = 4 * scaleX;
+
+        if (stroke.points.length === 1) {
+          const [px, py] = stroke.points[0];
+          targetCtx.beginPath();
+          targetCtx.arc(px * scaleX, py * scaleY, targetCtx.lineWidth / 2, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else {
+          targetCtx.beginPath();
+          targetCtx.moveTo(stroke.points[0][0] * scaleX, stroke.points[0][1] * scaleY);
+          for (let i = 1; i < stroke.points.length; i++) {
+            targetCtx.lineTo(stroke.points[i][0] * scaleX, stroke.points[i][1] * scaleY);
+          }
+          targetCtx.stroke();
+        }
+      }
+      targetCtx.shadowBlur = 0;
+    }
+
+    function redrawAllCanvasStrokes() {
+      const committed = getParsedStrokes(state.roomData);
+      const all = [...committed, ...state.myTurnStrokes];
+      if (state.currentStrokePoints.length > 0) {
+        all.push({
+          color: state.brushColor,
+          size: state.brushSize,
+          points: state.currentStrokePoints
+        });
+      }
+      drawStrokeListToContext(ctx, canvas.width, canvas.height, all);
+      document.getElementById("strokeCounterBadge").textContent = `${all.length} stroke${all.length === 1 ? "" : "s"}`;
+    }
+
+    function renderVotePreviewCanvas() {
+      const vCanvas = document.getElementById("votePreviewCanvas");
+      const rect = vCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      vCanvas.width = Math.round(rect.width * dpr);
+      vCanvas.height = Math.round(rect.height * dpr);
+      const vCtx = vCanvas.getContext("2d");
+      const strokes = getParsedStrokes(state.roomData);
+      drawStrokeListToContext(vCtx, vCanvas.width, vCanvas.height, strokes);
+    }
+
+    function isMyActiveTurn() {
+      const room = state.roomData;
+      if (!room || room.phase !== "draw") return false;
+      const activePlayerId = room.turnOrder[room.turnIndex];
+      return activePlayerId === state.myId;
+    }
+
+    function updateNibCursorStyle() {
+      const pxSize = Math.max(8, state.brushSize * 2.4);
+      nibCursor.style.width = `${pxSize}px`;
+      nibCursor.style.height = `${pxSize}px`;
+      nibCursor.style.backgroundColor = state.brushColor;
+      nibCursor.style.boxShadow = `0 0 10px ${state.brushColor}`;
+    }
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isMyActiveTurn()) {
+        nibCursor.classList.add("hidden");
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
+        updateNibCursorStyle();
+        nibCursor.style.left = `${x}px`;
+        nibCursor.style.top = `${y}px`;
+        nibCursor.classList.remove("hidden");
+      } else {
+        nibCursor.classList.add("hidden");
+      }
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      nibCursor.classList.add("hidden");
+    });
+
+    function updateInkMeterUI() {
+      const remaining = Math.max(0, MAX_INK_BUDGET - state.inkUsedThisTurn);
+      const pct = Math.round((remaining / MAX_INK_BUDGET) * 100);
+
+      const bar = document.getElementById("inkBarFill");
+      const label = document.getElementById("inkPercentText");
+      const helper = document.getElementById("inkHelperText");
+
+      bar.style.width = `${pct}%`;
+      label.textContent = `${pct}%`;
+
+      if (pct <= 25) {
+        bar.classList.add("ink-low-pulse");
+        bar.style.backgroundColor = "#f43f5e";
+        label.style.color = "#fb7185";
+      } else if (pct <= 55) {
+        bar.classList.remove("ink-low-pulse");
+        bar.style.backgroundColor = "#facc15";
+        label.style.color = "#facc15";
+      } else {
+        bar.classList.remove("ink-low-pulse");
+        bar.style.backgroundColor = "#10b981";
+        label.style.color = "#10b981";
+      }
+
+      if (!isMyActiveTurn()) {
+        helper.textContent = "Wait for your turn to use your ink.";
+      } else if (pct === 0) {
+        helper.textContent = "Ink empty! Click Confirm Turn to pass.";
+      } else {
+        helper.textContent = "Drains fast as you draw. Confirm anytime!";
+      }
+
+      document.getElementById("undoStrokeBtn").disabled = !isMyActiveTurn() || state.myTurnStrokes.length === 0;
+    }
+
+    function getLogicalPointFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = Math.max(0, Math.min(LOGICAL_W, ((clientX - rect.left) / rect.width) * LOGICAL_W));
+      const y = Math.max(0, Math.min(LOGICAL_H, ((clientY - rect.top) / rect.height) * LOGICAL_H));
+      return [Math.round(x), Math.round(y)];
+    }
+
+    function startStroke(e) {
+      if (!isMyActiveTurn()) return;
+      if (state.inkUsedThisTurn >= MAX_INK_BUDGET) {
+        showToast("Out of ink! Click Confirm Turn.", "error");
+        return;
+      }
+      e.preventDefault();
+      state.isDrawing = true;
+      const pt = getLogicalPointFromEvent(e);
+      state.currentStrokePoints = [pt];
+      state.inkUsedThisTurn = Math.min(MAX_INK_BUDGET, state.inkUsedThisTurn + 6);
+      updateInkMeterUI();
+      redrawAllCanvasStrokes();
+    }
+
+    function moveStroke(e) {
+      if (!state.isDrawing || !isMyActiveTurn()) return;
+      e.preventDefault();
+
+      if (state.inkUsedThisTurn >= MAX_INK_BUDGET) {
+        endStroke();
+        return;
+      }
+
+      const pt = getLogicalPointFromEvent(e);
+      const prev = state.currentStrokePoints[state.currentStrokePoints.length - 1];
+      const dx = pt[0] - prev[0];
+      const dy = pt[1] - prev[1];
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 2) return;
+
+      const sizeMultiplier = state.brushSize === 11 ? 1.35 : state.brushSize === 6 ? 1.12 : 1.0;
+      const inkCost = dist * sizeMultiplier;
+
+      if (state.inkUsedThisTurn + inkCost >= MAX_INK_BUDGET) {
+        const allowedDist = Math.max(0, (MAX_INK_BUDGET - state.inkUsedThisTurn) / sizeMultiplier);
+        const ratio = allowedDist / dist;
+        const clampedPt = [
+          Math.round(prev[0] + dx * ratio),
+          Math.round(prev[1] + dy * ratio)
+        ];
+        state.currentStrokePoints.push(clampedPt);
+        state.inkUsedThisTurn = MAX_INK_BUDGET;
+        updateInkMeterUI();
+        endStroke();
+        return;
+      }
+
+      state.currentStrokePoints.push(pt);
+      state.inkUsedThisTurn += inkCost;
+      updateInkMeterUI();
+      redrawAllCanvasStrokes();
+    }
+
+    function endStroke() {
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      if (state.currentStrokePoints.length > 0) {
+        let cost = 6;
+        const sizeMultiplier = state.brushSize === 11 ? 1.35 : state.brushSize === 6 ? 1.12 : 1.0;
+        for (let i = 1; i < state.currentStrokePoints.length; i++) {
+          const d = Math.hypot(
+            state.currentStrokePoints[i][0] - state.currentStrokePoints[i - 1][0],
+            state.currentStrokePoints[i][1] - state.currentStrokePoints[i - 1][1]
+          );
+          cost += d * sizeMultiplier;
+        }
+
+        state.myTurnStrokes.push({
+          color: state.brushColor,
+          size: state.brushSize,
+          points: [...state.currentStrokePoints],
+          inkCost: cost
+        });
+        state.currentStrokePoints = [];
+        updateInkMeterUI();
+        redrawAllCanvasStrokes();
+      }
+    }
+
+    canvas.addEventListener("mousedown", startStroke);
+    window.addEventListener("mousemove", moveStroke);
+    window.addEventListener("mouseup", endStroke);
+
+    canvas.addEventListener("touchstart", startStroke, { passive: false });
+    canvas.addEventListener("touchmove", moveStroke, { passive: false });
+    canvas.addEventListener("touchend", endStroke);
+
+    // Luminous Color Swatches
+    document.querySelectorAll(".color-swatch").forEach((swatch) => {
+      swatch.addEventListener("click", () => {
+        state.brushColor = swatch.dataset.color;
+        updateNibCursorStyle();
+        document.querySelectorAll(".color-swatch").forEach((s) => {
+          s.classList.remove("ring-2", "ring-[#38bdf8]", "ring-offset-2", "ring-offset-[#10131a]");
+        });
+        swatch.classList.add("ring-2", "ring-[#38bdf8]", "ring-offset-2", "ring-offset-[#10131a]");
+      });
+    });
+
+    // Nib Sizes
+    document.querySelectorAll(".size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.brushSize = parseInt(btn.dataset.size, 10);
+        updateNibCursorStyle();
+        document.querySelectorAll(".size-btn").forEach((b) => {
+          const active = parseInt(b.dataset.size, 10) === state.brushSize;
+          b.className = active
+            ? "size-btn w-8 h-8 rounded-lg bg-[#171c26] border border-[#38bdf8] flex items-center justify-center transition"
+            : "size-btn w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center transition";
+        });
+      });
+    });
+
+    // Undo Last Stroke
+    document.getElementById("undoStrokeBtn").addEventListener("click", () => {
+      if (!isMyActiveTurn() || state.myTurnStrokes.length === 0) return;
+      const popped = state.myTurnStrokes.pop();
+      state.inkUsedThisTurn = Math.max(0, state.inkUsedThisTurn - (popped.inkCost || 0));
+      updateInkMeterUI();
+      redrawAllCanvasStrokes();
+    });
+
+    // Secret Word Toggle Pill
+    document.getElementById("toggleSecretPill").addEventListener("click", () => {
+      state.secretHidden = !state.secretHidden;
+      updateSecretPillDisplay();
+    });
+
+    function updateSecretPillDisplay() {
+      const room = state.roomData;
+      if (!room) return;
+      const valEl = document.getElementById("drawSecretValue");
+      const hintEl = document.getElementById("toggleSecretPill").querySelector("span:last-child");
+
+      if (state.secretHidden) {
+        valEl.textContent = "••••••";
+        valEl.className = "font-mono-code font-extrabold text-[#64748b]";
+        hintEl.textContent = "show";
+      } else {
+        const amImpostor = room.impostorId === state.myId;
+        valEl.textContent = amImpostor ? "IMPOSTOR" : room.secretWord;
+        valEl.className = amImpostor
+          ? "font-mono-code font-extrabold text-[#fb7185]"
+          : "font-mono-code font-extrabold text-[#a3e635]";
+        hintEl.textContent = "hide";
+      }
+    }
+
+    // =========================================================================
+    // 10. TURN PROGRESSION & CONFIRM TURN
+    // =========================================================================
+    async function commitTurnAndAdvance(extraStrokes = []) {
+      const room = state.roomData;
+      if (!room || room.phase !== "draw") return;
+
+      const existing = getParsedStrokes(room);
+      const cleanNew = extraStrokes.map((s) => ({
+        color: s.color,
+        size: s.size,
+        points: s.points
+      }));
+      const mergedStrokes = [...existing, ...cleanNew];
+
+      let nextTurnIndex = room.turnIndex + 1;
+      let nextRound = room.currentRound;
+      let nextPhase = "draw";
+
+      if (nextTurnIndex >= room.turnOrder.length) {
+        if (room.currentRound < room.totalRounds) {
+          nextTurnIndex = 0;
+          nextRound = room.currentRound + 1;
+        } else {
+          nextPhase = "vote";
+        }
+      }
+
+      await patchRoomState(room.code, {
+        strokesJson: JSON.stringify(mergedStrokes),
+        turnIndex: nextTurnIndex,
+        currentRound: nextRound,
+        phase: nextPhase,
+        updatedAt: Date.now()
+      });
+    }
+
+    document.getElementById("confirmTurnBtn").addEventListener("click", async () => {
+      if (!isMyActiveTurn()) return;
+      const btn = document.getElementById("confirmTurnBtn");
+      btn.disabled = true;
+
+      if (state.isDrawing) endStroke();
+
+      const strokesToSave = [...state.myTurnStrokes];
+      state.myTurnStrokes = [];
+      state.inkUsedThisTurn = 0;
+
+      try {
+        await commitTurnAndAdvance(strokesToSave);
+      } catch (err) {
+        console.error(err);
+        showToast("Error submitting turn.", "error");
+        btn.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // 11. VOTING & PLAY AGAIN HANDLERS
+    // =========================================================================
+    async function castVoteFor(suspectId) {
+      const room = state.roomData;
+      if (!room || room.phase !== "vote") return;
+
+      const updatedVotes = {
+        ...(room.votes || {}),
+        [state.myId]: suspectId
+      };
+
+      const everyoneVoted = room.players.every((p) => Boolean(updatedVotes[p.id]));
+
+      await patchRoomState(room.code, {
+        votes: updatedVotes,
+        phase: everyoneVoted ? "results" : "vote",
+        updatedAt: Date.now()
+      });
+    }
+
+    document.getElementById("playAgainBtn").addEventListener("click", async () => {
+      const room = state.roomData;
+      if (!room || room.hostId !== state.myId) return;
+
+      state.myTurnStrokes = [];
+      state.inkUsedThisTurn = 0;
+
+      await patchRoomState(room.code, {
+        phase: "lobby",
+        currentRound: 1,
+        turnOrder: [],
+        turnIndex: 0,
+        secretWord: "",
+        impostorId: "",
+        strokesJson: "[]",
+        votes: {},
+        updatedAt: Date.now()
+      });
+    });
+
+    // =========================================================================
+    // 12. MASTER RENDERER ON ROOM STATE SNAPSHOT
+    // =========================================================================
+    function handleRoomSnapshot(room) {
+      const prevRoom = state.roomData;
+      state.roomData = room;
+
+      document.getElementById("headerRoomCode").textContent = room.code;
+
+      if (
+        prevRoom &&
+        (prevRoom.phase !== room.phase ||
+          prevRoom.turnIndex !== room.turnIndex ||
+          prevRoom.currentRound !== room.currentRound)
+      ) {
+        state.isDrawing = false;
+        state.currentStrokePoints = [];
+        state.myTurnStrokes = [];
+        state.inkUsedThisTurn = 0;
+      }
+
+      if (room.phase === "lobby") {
+        clearInterval(state.revealInterval);
+        renderLobbyView(room);
+      } else if (room.phase === "reveal") {
+        renderRevealView(room);
+      } else if (room.phase === "draw") {
+        clearInterval(state.revealInterval);
+        renderDrawView(room, prevRoom);
+      } else if (room.phase === "vote") {
+        renderVoteView(room);
+      } else if (room.phase === "results") {
+        renderResultsView(room);
+      }
+    }
+
+    function renderLobbyView(room) {
+      showView("lobby");
+      const isHost = room.hostId === state.myId;
+
+      document.getElementById("lobbyCodeDisplay").textContent = room.code;
+      document.getElementById("lobbyRoundsVal").textContent = room.totalRounds;
+      document.getElementById("lobbyPlayerCount").textContent = room.players.length;
+
+      document.querySelectorAll(".lobby-round-btn").forEach((btn) => {
+        const val = parseInt(btn.dataset.lrounds, 10);
+        const isSelected = val === room.totalRounds;
+        btn.disabled = !isHost;
+        btn.className = isSelected
+          ? "lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#38bdf8] text-[#050608] transition"
+          : "lobby-round-btn w-8 h-8 rounded-lg font-mono-code text-xs font-extrabold bg-[#090b0f] border border-white/[0.08] text-[#8b95a5] disabled:opacity-55 transition";
+      });
+
+      const grid = document.getElementById("lobbyPlayersGrid");
+      grid.innerHTML = room.players
+        .map((p, idx) => {
+          const isMe = p.id === state.myId;
+          const isPlayerHost = p.id === room.hostId;
+          return `
+            <div style="animation-delay: ${idx * 45}ms" class="card-stagger flex items-center justify-between p-3 rounded-xl bg-[#080a0e] border ${isMe ? "border-[#38bdf8]/45" : "border-white/[0.07]"}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background-color: ${p.color}">
+                  ${getPlayerGeometricSvg(idx)}
+                </div>
+                <div class="truncate">
+                  <div class="text-sm font-bold text-white truncate">
+                    ${escapeHtml(p.name)} ${isMe ? '<span class="text-xs text-[#64748b] font-medium">(You)</span>' : ""}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isPlayerHost ? '<span class="inline-flex items-center gap-1 text-[10px] font-mono-code font-extrabold px-2 py-0.5 rounded bg-[#ff4d2d]/15 text-[#ff4d2d] border border-[#ff4d2d]/35"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M2 19h20v2H2v-2zm2-11l5 4 3-6 3 6 5-4-2 9H6L4 8z"/></svg>HOST</span>' : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const hostStartArea = document.getElementById("hostStartArea");
+      const guestWaitArea = document.getElementById("guestWaitArea");
+      const startBtn = document.getElementById("startGameBtn");
+      const hint = document.getElementById("startMinPlayersHint");
+
+      if (isHost) {
+        hostStartArea.classList.remove("hidden");
+        guestWaitArea.classList.add("hidden");
+        const canStart = room.players.length >= 3;
+        startBtn.disabled = !canStart;
+        hint.textContent = canStart
+          ? `Ready! ${room.players.length} players in room (${room.totalRounds} round${room.totalRounds > 1 ? "s" : ""}).`
+          : `Share code ${room.code} with friends... Minimum 3 players to start.`;
+      } else {
+        hostStartArea.classList.add("hidden");
+        guestWaitArea.classList.remove("hidden");
+      }
+    }
+
+    function renderRevealView(room) {
+      showView("reveal");
+      document.getElementById("revealTotalRounds").textContent = room.totalRounds;
+
+      const amImpostor = room.impostorId === state.myId;
+      const cardInner = document.getElementById("revealCardInner");
+      const subtitle = document.getElementById("revealSubtitle");
+      const mainWord = document.getElementById("revealMainWord");
+      const hintText = document.getElementById("revealHintText");
+
+      if (amImpostor) {
+        cardInner.className = "role-card-animate py-8 px-5 rounded-2xl border-2 border-[#ff4d2d] bg-[#190a0e] space-y-2.5 shadow-2xl";
+        subtitle.textContent = "YOUR SECRET ROLE";
+        subtitle.className = "text-[11px] font-mono-code font-extrabold uppercase tracking-[0.24em] text-[#fb7185]";
+        mainWord.textContent = "IMPOSTOR";
+        mainWord.className = "font-syne text-3xl sm:text-4xl font-extrabold tracking-tight text-[#ff4d2d]";
+        hintText.textContent = "You do NOT know the secret word! Watch others draw on the blackboard and fake your strokes to blend in.";
+      } else {
+        cardInner.className = "role-card-animate py-8 px-5 rounded-2xl border-2 border-[#38bdf8]/70 bg-[#07131d] space-y-2.5 shadow-2xl";
+        subtitle.textContent = "YOUR SECRET WORD IS";
+        subtitle.className = "text-[11px] font-mono-code font-extrabold uppercase tracking-[0.24em] text-[#38bdf8]";
+        mainWord.textContent = room.secretWord;
+        mainWord.className = "font-syne text-3xl sm:text-4xl font-extrabold tracking-tight text-white break-words";
+        hintText.textContent = "Draw a subtle clue without making it too obvious for the Impostor!";
+      }
+
+      clearInterval(state.revealInterval);
+      const durationMs = 4200;
+      const updateTimer = async () => {
+        const elapsed = Date.now() - (room.revealStartedAt || Date.now());
+        const remainingMs = Math.max(0, durationMs - elapsed);
+        const secs = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / durationMs) * 100));
+
+        document.getElementById("revealCountdownText").textContent = secs;
+        document.getElementById("revealProgressBar").style.width = `${pct}%`;
+
+        if (remainingMs <= 0) {
+          clearInterval(state.revealInterval);
+          if (room.hostId === state.myId && state.roomData && state.roomData.phase === "reveal") {
+            await patchRoomState(room.code, {
+              phase: "draw",
+              updatedAt: Date.now()
+            });
+          }
+        }
+      };
+
+      updateTimer();
+      state.revealInterval = setInterval(updateTimer, 150);
+    }
+
+    function renderDrawView(room, prevRoom) {
+      const wasHidden = views.draw.classList.contains("hidden");
+      showView("draw");
+
+      if (wasHidden || canvas.width === 0) {
+        resizeCanvasResolution();
+      }
+
+      document.getElementById("drawCurrentRound").textContent = room.currentRound;
+      document.getElementById("drawTotalRounds").textContent = room.totalRounds;
+      updateSecretPillDisplay();
+
+      const strip = document.getElementById("turnOrderStrip");
+      strip.innerHTML = room.turnOrder
+        .map((pid, idx) => {
+          const player = room.players.find((p) => p.id === pid);
+          if (!player) return "";
+          const isCurrent = idx === room.turnIndex;
+          const isDone = idx < room.turnIndex;
+          return `
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 border transition-all duration-200 ${
+              isCurrent
+                ? "bg-[#38bdf8]/15 border-[#38bdf8] text-white font-extrabold"
+                : isDone
+                ? "bg-[#080a0e] border-white/[0.04] text-[#475569] line-through"
+                : "bg-[#080a0e] border-white/[0.07] text-[#8b95a5]"
+            }">
+              ${
+                isCurrent
+                  ? `<svg class="animate-pulse text-[#38bdf8]" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>`
+                  : `<span class="w-2 h-2 rounded-full" style="background-color: ${player.color}"></span>`
+              }
+              <span>${idx + 1}. ${escapeHtml(player.name)}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const activeId = room.turnOrder[room.turnIndex];
+      const activePlayer = room.players.find((p) => p.id === activeId);
+      const myTurn = activeId === state.myId;
+
+      const boardShell = document.getElementById("boardShellWrapper");
+      const statusBar = document.getElementById("turnStatusBar");
+      const statusDot = document.getElementById("turnStatusDot");
+      const statusText = document.getElementById("turnStatusText");
+      const lockBadge = document.getElementById("canvasLockBadge");
+      const confirmBtn = document.getElementById("confirmTurnBtn");
+      const toolsWrapper = document.getElementById("drawingToolsWrapper");
+
+      if (!prevRoom || prevRoom.turnIndex !== room.turnIndex || prevRoom.currentRound !== room.currentRound) {
+        statusBar.classList.remove("turn-banner-animate");
+        void statusBar.offsetWidth;
+        statusBar.classList.add("turn-banner-animate");
+      }
+
+      if (myTurn) {
+        statusBar.className = "turn-banner-animate px-4 py-2.5 rounded-xl bg-[#0c1d2b] border border-[#38bdf8]/50 flex items-center justify-between";
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-[#38bdf8] animate-ping";
+        statusText.textContent = "YOUR TURN — Sketch your clue on the blackboard!";
+        boardShell.classList.add("black-board-shell-active");
+        lockBadge.classList.add("hidden");
+        confirmBtn.disabled = false;
+        toolsWrapper.classList.remove("opacity-40", "pointer-events-none");
+      } else {
+        statusBar.className = "turn-banner-animate px-4 py-2.5 rounded-xl bg-[#10131a] border border-white/[0.08] flex items-center justify-between";
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-[#64748b]";
+        statusText.textContent = `${activePlayer ? activePlayer.name : "Player"} is sketching...`;
+        boardShell.classList.remove("black-board-shell-active");
+        nibCursor.classList.add("hidden");
+        lockBadge.classList.remove("hidden");
+        confirmBtn.disabled = true;
+        toolsWrapper.classList.add("opacity-40", "pointer-events-none");
+      }
+
+      updateInkMeterUI();
+      redrawAllCanvasStrokes();
+    }
+
+    function renderVoteView(room) {
+      showView("vote");
+      requestAnimationFrame(renderVotePreviewCanvas);
+
+      const votes = room.votes || {};
+      const totalPlayers = room.players.length;
+      const castCount = Object.keys(votes).length;
+      const myVote = votes[state.myId] || null;
+
+      document.getElementById("voteProgressCount").textContent = `${castCount}/${totalPlayers}`;
+
+      const list = document.getElementById("voteCandidatesList");
+      list.innerHTML = room.players
+        .map((p, idx) => {
+          const isMe = p.id === state.myId;
+          const isVotedByMe = myVote === p.id;
+          const hasVoted = Boolean(votes[p.id]);
+          const initials = p.name.slice(0, 2).toUpperCase();
+
+          return `
+            <button
+              type="button"
+              data-suspect="${p.id}"
+              style="animation-delay: ${idx * 45}ms"
+              ${myVote ? "disabled" : ""}
+              class="card-stagger vote-card-btn w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all duration-200 ${
+                isVotedByMe
+                  ? "bg-[#ff4d2d]/20 border-[#ff4d2d] text-white shadow-md shadow-[#ff4d2d]/15"
+                  : myVote
+                  ? "bg-[#090b10] border-white/[0.05] text-[#64748b] cursor-default"
+                  : "bg-[#090b10] hover:bg-[#1a2030] border-white/[0.08] hover:border-[#fb7185] text-white"
+              }"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-mono-code text-xs font-extrabold text-[#050608]" style="background-color: ${p.color}">
+                  ${escapeHtml(initials)}
+                </div>
+                <div>
+                  <div class="text-sm font-bold">
+                    ${escapeHtml(p.name)} ${isMe ? '<span class="text-xs text-[#64748b]">(You)</span>' : ""}
+                  </div>
+                  <div class="text-[11px] font-medium ${hasVoted ? "text-[#10b981]" : "text-[#64748b]"}">
+                    ${hasVoted ? "✓ Locked in vote" : "Inspecting clues..."}
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-xs font-mono-code font-extrabold px-2.5 py-1 rounded-lg ${
+                isVotedByMe
+                  ? "bg-[#ff4d2d] text-white"
+                  : myVote
+                  ? "bg-white/[0.04] text-[#475569]"
+                  : "bg-[#1a2030] text-white"
+              }">
+                ${isVotedByMe ? "VOTED" : myVote ? "---" : "VOTE"}
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll(".vote-card-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (myVote) return;
+          castVoteFor(btn.dataset.suspect);
+        });
+      });
+
+      document.getElementById("voteStatusHint").textContent = myVote
+        ? "Vote locked in! Waiting for remaining players..."
+        : "Tap the player whose strokes looked the most suspicious.";
+    }
+
+    function renderResultsView(room) {
+      showView("results");
+
+      const votes = room.votes || {};
+      const tally = {};
+      room.players.forEach((p) => (tally[p.id] = 0));
+      Object.values(votes).forEach((suspectId) => {
+        if (tally[suspectId] !== undefined) tally[suspectId]++;
+      });
+
+      let maxVotes = -1;
+      let topSuspectIds = [];
+      for (const [pid, count] of Object.entries(tally)) {
+        if (count > maxVotes) {
+          maxVotes = count;
+          topSuspectIds = [pid];
+        } else if (count === maxVotes) {
+          topSuspectIds.push(pid);
+        }
+      }
+
+      const impostorCaught = topSuspectIds.length === 1 && topSuspectIds[0] === room.impostorId;
+      const impostorPlayer = room.players.find((p) => p.id === room.impostorId);
+
+      const winnerBadge = document.getElementById("resultWinnerBadge");
+      const headline = document.getElementById("resultHeadline");
+
+      if (impostorCaught) {
+        winnerBadge.textContent = "CREW WINS!";
+        winnerBadge.className = "inline-block px-4 py-1 rounded-full font-mono-code text-xs font-extrabold uppercase tracking-wider bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40";
+        headline.textContent = "The Impostor was caught!";
+      } else {
+        winnerBadge.textContent = "IMPOSTOR WINS!";
+        winnerBadge.className = "inline-block px-4 py-1 rounded-full font-mono-code text-xs font-extrabold uppercase tracking-wider bg-[#ff4d2d]/20 text-[#ff4d2d] border border-[#ff4d2d]/40";
+        headline.textContent = "The Impostor fooled everyone!";
+      }
+
+      document.getElementById("resultImpostorName").textContent = impostorPlayer ? impostorPlayer.name : "Unknown";
+      document.getElementById("resultSecretWord").textContent = room.secretWord;
+
+      const sortedPlayers = [...room.players].sort((a, b) => (tally[b.id] || 0) - (tally[a.id] || 0));
+      const breakdownEl = document.getElementById("resultVoteBreakdown");
+
+      breakdownEl.innerHTML = sortedPlayers
+        .map((p, idx) => {
+          const count = tally[p.id] || 0;
+          const isImp = p.id === room.impostorId;
+          const voters = room.players
+            .filter((voter) => votes[voter.id] === p.id)
+            .map((v) => v.name);
+
+          return `
+            <div style="animation-delay: ${idx * 55}ms" class="card-stagger flex items-center justify-between p-3 rounded-xl bg-[#090b10] border ${isImp ? "border-[#ff4d2d]/55" : "border-white/[0.07]"}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${p.color}"></span>
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                ${isImp ? '<span class="text-[10px] font-mono-code font-extrabold px-2 py-0.5 rounded-md bg-[#ff4d2d]/20 text-[#ff4d2d]">IMPOSTOR</span>' : ""}
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-xs text-[#64748b] hidden sm:inline">${voters.length ? voters.join(", ") : "No votes"}</span>
+                <span class="font-mono-code text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#1a2030] text-white">
+                  ${count} vote${count === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const guestWait = document.getElementById("resultsGuestWait");
+      if (room.hostId === state.myId) {
+        playAgainBtn.classList.remove("hidden");
+        guestWait.classList.add("hidden");
+      } else {
+        playAgainBtn.classList.add("hidden");
+        guestWait.classList.remove("hidden");
+      }
+    }
+  </script>
+</body>
+</html>
